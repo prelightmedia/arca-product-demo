@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<title>ARCA Product Reveal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,500;112,700&family=Manrope:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: fixed full-bleed WebGL stage, scroll chapters as overlay copy, chapter rail on the right */
+:root{
+  --bg:#0d0f12; --bg-2:#1a1d22; --fg:#eef0f2; --muted:#8f959d; --line:rgba(238,240,242,.14);
+  --accent:#ffad4a; --panel:rgba(16,18,22,.55);
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Manrope","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#dfe2e5; --bg-2:#f3f4f5; --fg:#15181c; --muted:#565c64; --line:rgba(21,24,28,.14);
+  --accent:#d9730f; --panel:rgba(243,244,245,.6); color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#dfe2e5; --bg-2:#f3f4f5; --fg:#15181c; --muted:#565c64; --line:rgba(21,24,28,.14);
+  --accent:#d9730f; --panel:rgba(243,244,245,.6); color-scheme:light}
+
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;background:radial-gradient(120% 80% at 50% 38%,var(--bg-2) 0%,var(--bg) 62%);z-index:0}
+#stage canvas{display:block;width:100%;height:100%}
+
+.brand{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 20px);left:max(20px,env(safe-area-inset-left,0px));
+  font-family:var(--display);font-weight:700;font-stretch:112%;letter-spacing:.32em;font-size:13px}
+.brand small{display:block;font-family:var(--mono);font-weight:400;letter-spacing:.08em;color:var(--muted);font-size:11px;margin-top:4px}
+
+#scroll{position:relative;z-index:2}
+.chap{height:100vh;height:100svh;position:relative;display:flex;align-items:flex-end;
+  padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-block:0 12vh}
+.copy{max-width:420px;opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.chap.on .copy{opacity:1;transform:none}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+h1,h2{font-family:var(--display);font-stretch:112%;font-weight:700;line-height:1.02;margin:0 0 14px;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(40px,7vw,88px)}
+h2{font-size:clamp(28px,4vw,48px)}
+.copy p{margin:0;color:var(--muted);max-width:38ch}
+
+.hero{align-items:center;justify-content:center;text-align:center;padding-block:0}
+.hero .copy{max-width:760px;opacity:1;transform:none}
+.hero p{margin:0 auto;max-width:44ch}
+.cue{margin-top:34px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.cue i{display:block;width:1px;height:38px;margin:10px auto 0;background:linear-gradient(var(--accent),transparent);animation:cue 1.8s ease-in-out infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+.swatches{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.swatches button{font:500 12px var(--body);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:999px;
+  padding:8px 14px 8px 10px;display:flex;align-items:center;gap:8px;cursor:pointer;backdrop-filter:blur(8px)}
+.swatches button span{width:14px;height:14px;border-radius:50%;border:1px solid var(--line)}
+.swatches button[aria-pressed="true"]{border-color:var(--accent)}
+.swatches button:focus-visible,.rail button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:20px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;
+  font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+.specs div{background:var(--panel);padding:10px 12px;backdrop-filter:blur(8px);min-width:0}
+.specs b{display:block;font-family:var(--display);font-stretch:112%;font-size:14px;margin-bottom:4px;color:var(--fg)}
+.specs span{color:var(--muted);display:block}
+
+.rail{position:fixed;z-index:5;right:max(18px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:14px}
+.rail button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:flex-end;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rail button em{font-style:normal;opacity:0;transition:opacity .3s}
+.rail button i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .3s,transform .3s}
+.rail button.on{color:var(--fg)}
+.rail button.on i{background:var(--accent);transform:scale(1.4)}
+.rail button.on em,.rail button:hover em{opacity:1}
+
+.credit{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:18px;letter-spacing:.04em}
+.nogl{position:fixed;inset:auto 20px 20px;z-index:9;font-family:var(--mono);font-size:12px;color:var(--muted)}
+
+@media (max-width:720px){
+  .chap{padding-block:0 8vh;align-items:flex-end}
+  .copy{max-width:none}
+  .rail{display:none}
+  h1{font-size:clamp(36px,11vw,56px)}
+}
+@media (prefers-reduced-motion:reduce){.copy{transition:none}.cue i{animation:none}}
+</style>
+
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<div class="brand">ARCA<small>Home energy storage · concept</small></div>
+
+<nav class="rail" aria-label="Chapters"></nav>
+
+<main id="scroll">
+  <section class="chap hero" data-name="Intro">
+    <div class="copy">
+      <p class="eyebrow">Interactive product experience</p>
+      <h1>Power, held beautifully.</h1>
+      <p>A scroll-driven reveal of two home battery units, rendered live in the browser with Three.js.</p>
+      <div class="cue">Scroll<i></i></div>
+    </div>
+  </section>
+  <section class="chap" data-name="Arrival">
+    <div class="copy">
+      <p class="eyebrow">Lite · Plus</p>
+      <h2>Two sizes. One system.</h2>
+      <p>Both units enter from opposite sides and settle into frame, so the range reads as a family before any detail appears.</p>
+    </div>
+  </section>
+  <section class="chap" data-name="Presence">
+    <div class="copy">
+      <p class="eyebrow">Approach</p>
+      <h2>Built to be seen.</h2>
+      <p>Wall-height proportions and a single glass face, designed to sit in a hallway as easily as a plant room.</p>
+    </div>
+  </section>
+  <section class="chap" data-name="Capacity">
+    <div class="copy">
+      <p class="eyebrow">01 · Capacity</p>
+      <h2>Charge you can read at a glance.</h2>
+      <p>The ten-segment light bar fills as the unit charges. Plus carries seven modules to Lite's four.</p>
+    </div>
+  </section>
+  <section class="chap" data-name="Capability">
+    <div class="copy">
+      <p class="eyebrow">02 · Capability</p>
+      <h2>Modular inside.</h2>
+      <p>The glass face lifts away and each battery module slides forward in sequence, showing how the stack is serviced and expanded.</p>
+    </div>
+  </section>
+  <section class="chap" data-name="Cut">
+    <div class="copy">
+      <p class="eyebrow">03 · Cut</p>
+      <h2>Finish, close up.</h2>
+      <p>Pick a finish. The clearcoat, edge radius and glass all update live.</p>
+      <div class="swatches" role="group" aria-label="Finish">
+        <button id="sw-graphite" type="button" data-c="graphite" aria-pressed="true"><span style="background:#2b2d31"></span>Graphite</button>
+        <button id="sw-sand" type="button" data-c="sand" aria-pressed="false"><span style="background:#bfb29c"></span>Sand</button>
+        <button id="sw-arctic" type="button" data-c="arctic" aria-pressed="false"><span style="background:#e3e5e6"></span>Arctic</button>
+      </div>
+    </div>
+  </section>
+  <section class="chap" data-name="Compare">
+    <div class="copy">
+      <p class="eyebrow">Compare</p>
+      <h2>Choose your size.</h2>
+      <div class="specs">
+        <div><b>Lite</b><span>4 modules</span><span>H 90 cm</span></div>
+        <div><b>Plus</b><span>7 modules</span><span>H 135 cm</span></div>
+      </div>
+      <p class="credit">Concept demo with a fictional product. 3D, look development and real-time build by Will Forrest, Prelight Media.</p>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+gsap.registerPlugin(ScrollTrigger);
+const stage = document.getElementById('stage');
+
+/* ---------- renderer ---------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+} catch (e) {
+  const n = document.createElement('p'); n.className = 'nogl';
+  n.textContent = 'This demo needs WebGL. Try a recent Chrome, Edge, Safari or Firefox.';
+  document.body.appendChild(n);
+  throw e;
+}
+const mobile = matchMedia('(max-width: 720px)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.05, 60);
+
+/* ---------- lights ---------- */
+const key = new THREE.DirectionalLight(0xffffff, 2.4);
+key.position.set(2.6, 4.2, 3.2);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 2.5, bottom: -2.5, near: 0.5, far: 12 });
+key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xffd8b0, 1.6); rim.position.set(-3, 2.4, -3.5); scene.add(rim);
+const rim2 = new THREE.DirectionalLight(0xbcd4ff, 0.9); rim2.position.set(3.5, 1.5, -2.5); scene.add(rim2);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.32 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+/* ---------- materials ---------- */
+const ACCENT = new THREE.Color(0xffa040);
+const COLORWAYS = { graphite: 0x2b2d31, sand: 0xbfb29c, arctic: 0xe3e5e6 };
+const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x0b0c0e, metalness: 0.1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03 });
+const darkMat = new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.55, metalness: 0.3 });
+const moduleMat = new THREE.MeshStandardMaterial({ color: 0x3a3d42, metalness: 0.75, roughness: 0.32 });
+const copperMat = new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 1, roughness: 0.28 });
+
+await document.fonts.ready;
+function labelTexture(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(235,238,240,0.9)';
+  g.font = '700 58px Archivo, Arial, sans-serif';
+  g.textBaseline = 'middle';
+  const spaced = text.split('').join(' ');
+  g.fillText(spaced, 8, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+/* ---------- device builder (swap for a GLB of the real CAD later) ---------- */
+function makeDevice(name, h, modulesN) {
+  const w = 0.6, d = 0.22, base = 0.04, g = new THREE.Group();
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: COLORWAYS.graphite, metalness: 0.55, roughness: 0.36, clearcoat: 0.85, clearcoatRoughness: 0.18 });
+  const body = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 6, 0.04), bodyMat);
+  body.position.y = base + h / 2; body.castShadow = body.receiveShadow = true; g.add(body);
+
+  const foot = new THREE.Mesh(new RoundedBoxGeometry(w * 0.84, base, d * 0.86, 3, 0.012), darkMat);
+  foot.position.y = base / 2; foot.castShadow = true; g.add(foot);
+
+  // side vents
+  const ventGeo = new THREE.BoxGeometry(0.006, 0.01, d * 0.56);
+  for (const s of [-1, 1]) for (let i = 0; i < 7; i++) {
+    const v = new THREE.Mesh(ventGeo, darkMat);
+    v.position.set(s * (w / 2 + 0.001), base + h * 0.72 + i * 0.024, 0); g.add(v);
+  }
+
+  // modules (hidden inside the body until the explode)
+  const mods = new THREE.Group(); mods.position.y = base + h / 2; g.add(mods);
+  const modList = [], mh = (h * 0.86) / modulesN;
+  const stripMat = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: ACCENT, emissiveIntensity: 0.2 });
+  const modGeo = new RoundedBoxGeometry(w * 0.8, mh * 0.82, d * 0.62, 3, 0.01);
+  const stripGeo = new THREE.BoxGeometry(w * 0.5, 0.006, 0.003);
+  const termGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.012, 16); termGeo.rotateX(Math.PI / 2);
+  for (let i = 0; i < modulesN; i++) {
+    const m = new THREE.Mesh(modGeo, moduleMat);
+    m.position.y = -h * 0.43 + mh * (i + 0.5); m.castShadow = true;
+    const strip = new THREE.Mesh(stripGeo, stripMat); strip.position.z = d * 0.31 + 0.002; m.add(strip);
+    for (const s of [-1, 1]) { const t = new THREE.Mesh(termGeo, copperMat); t.position.set(s * w * 0.33, 0, d * 0.31 + 0.006); m.add(t); }
+    mods.add(m); modList.push(m);
+  }
+
+  // glass door with light bar and badge
+  const door = new THREE.Group(); door.position.set(0, base + h / 2, d / 2); g.add(door);
+  const glass = new THREE.Mesh(new RoundedBoxGeometry(w * 0.9, h * 0.93, 0.018, 4, 0.012), glassMat);
+  glass.position.z = 0.004; glass.castShadow = true; door.add(glass);
+  const N = 10, meterH = h * 0.5, segs = [];
+  const segGeo = new THREE.BoxGeometry(0.014, (meterH / N) * 0.68, 0.004);
+  for (let i = 0; i < N; i++) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x0e0e0e, emissive: ACCENT, emissiveIntensity: 0.04, roughness: 0.4 });
+    const s = new THREE.Mesh(segGeo, mat);
+    s.position.set(w * 0.33, -meterH / 2 + (i + 0.5) * (meterH / N) - h * 0.12, 0.015);
+    door.add(s); segs.push(mat);
+  }
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.05), new THREE.MeshBasicMaterial({ map: labelTexture(name), transparent: true, toneMapped: false }));
+  badge.position.set(-w * 0.2, h * 0.38, 0.0142); door.add(badge);
+
+  scene.add(g);
+  return { g, h, d, base, bodyMat, door, modList, segs, stripMat };
+}
+
+const lite = makeDevice('ARCA LITE', 0.9, 4);
+const plus = makeDevice('ARCA PLUS', 1.35, 7);
+
+/* ---------- scroll timeline ---------- */
+const S = { liteX: -3.4, plusX: 3.4, z: -1.2, liteRot: 0.9, plusRot: -0.9, level: 0, explode: 0,
+  cx: 0, cy: 0.85, cz: 5.8, tx: 0, ty: 0.62, tz: 0, shift: 0 };
+const tl = gsap.timeline({ defaults: { ease: 'power2.inOut', duration: 0.75 },
+  scrollTrigger: { trigger: '#scroll', start: 'top top', end: 'bottom bottom', scrub: 1 } });
+tl.to(S, { liteX: -0.48, plusX: 0.48, z: 0, liteRot: 0.35, plusRot: -0.35, cz: 4.8, shift: 1, ease: 'power3.out' }, 0.1)
+  .to(S, { z: 0.7, cz: 4.1, cy: 0.9, liteRot: 0.16, plusRot: -0.16 }, 1.15)
+  .to(S, { liteX: -1.9, plusX: 0.35, z: 0.4, cx: 0.6, cy: 0.98, cz: 2.9, tx: 0.35, ty: 0.76, level: 1, plusRot: -0.5, liteRot: 0.5 }, 2.15)
+  .to(S, { cx: 2.15, cy: 1.2, cz: 2.45, tz: 0.3, explode: 1, plusRot: -0.12 }, 3.15)
+  .to(S, { explode: 0, cx: 0.95, cy: 1.45, cz: 1.6, tx: 0.35, ty: 1.08, tz: 0.2, plusRot: -0.8 }, 4.15)
+  .to(S, { liteX: -0.5, plusX: 0.5, z: 0.2, liteRot: 0, plusRot: 0, cx: 0, cy: 0.85, cz: 4.3, tx: 0, ty: 0.64, tz: 0 }, 5.15)
+  .set({}, {}, 6);
+
+/* ---------- chapters: copy reveal + rail ---------- */
+const chaps = [...document.querySelectorAll('.chap')];
+const rail = document.querySelector('.rail');
+chaps.forEach((sec, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = 'rail-' + i;
+  b.innerHTML = `<em>${sec.dataset.name}</em><i></i>`;
+  b.setAttribute('aria-label', 'Go to ' + sec.dataset.name);
+  b.addEventListener('click', () => scrollTo({ top: sec.offsetTop, behavior: 'smooth' }));
+  rail.appendChild(b);
+  ScrollTrigger.create({ trigger: sec, start: 'top 45%', end: 'bottom 55%',
+    onToggle: self => { sec.classList.toggle('on', self.isActive); if (self.isActive) [...rail.children].forEach((x, j) => x.classList.toggle('on', j === i)); } });
+});
+
+/* ---------- colourways ---------- */
+document.querySelectorAll('.swatches button').forEach(btn => btn.addEventListener('click', () => {
+  const c = new THREE.Color(COLORWAYS[btn.dataset.c]);
+  for (const dev of [lite, plus]) gsap.to(dev.bodyMat.color, { r: c.r, g: c.g, b: c.b, duration: 0.8, ease: 'power2.out' });
+  document.querySelectorAll('.swatches button').forEach(x => x.setAttribute('aria-pressed', String(x === btn)));
+}));
+
+/* ---------- pointer parallax ---------- */
+const P = { x: 0, y: 0, tx: 0, ty: 0 };
+addEventListener('pointermove', e => { P.tx = (e.clientX / innerWidth - 0.5); P.ty = (e.clientY / innerHeight - 0.5); });
+
+/* ---------- frame ---------- */
+const look = new THREE.Vector3();
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const smooth = t => t * t * (3 - 2 * t);
+function applyDevice(dev, x, rot) {
+  dev.g.position.set(x, 0, S.z); dev.g.rotation.y = rot;
+  const N = dev.segs.length;
+  dev.segs.forEach((m, i) => { m.emissiveIntensity = 0.04 + 2.4 * clamp01(S.level * N - i); });
+  dev.door.position.z = dev.d / 2 + S.explode * 0.62;
+  dev.door.position.y = dev.base + dev.h / 2 + S.explode * 0.05;
+  dev.modList.forEach((m, i) => { m.position.z = smooth(clamp01(S.explode * 1.7 - i * 0.09)) * 0.34; });
+  dev.stripMat.emissiveIntensity = 0.2 + S.explode * 2.6;
+}
+function frame() {
+  P.x += (P.tx - P.x) * 0.05; P.y += (P.ty - P.y) * 0.05;
+  applyDevice(lite, S.liteX, S.liteRot);
+  applyDevice(plus, S.plusX, S.plusRot);
+  const a = camera.aspect, k = a < 0.75 ? 2.1 : a < 1.15 ? 1.6 : 1.3;
+  // push the products away from the copy: right on wide screens, up on narrow ones
+  const W = innerWidth, H = innerHeight;
+  if (a < 0.9) camera.setViewOffset(W, H, 0, H * 0.14 * S.shift, W, H);
+  else camera.setViewOffset(W, H, -W * 0.17 * S.shift, 0, W, H);
+  look.set(S.tx, S.ty, S.tz);
+  camera.position.set(
+    S.tx + (S.cx - S.tx) * k + P.x * 0.12,
+    S.ty + (S.cy - S.ty) * k - P.y * 0.06,
+    S.tz + (S.cz - S.tz) * k);
+  camera.lookAt(look);
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+frame();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
